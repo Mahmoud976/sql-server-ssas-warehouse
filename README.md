@@ -1,20 +1,39 @@
 # SQL Server warehouse with SSIS and an SSAS tabular model
 
-[![Live dashboard](https://img.shields.io/badge/live%20dashboard-open-4f46e5)](https://raw.githack.com/Mahmoud976/sql-server-ssas-warehouse/main/docs/index.html)
 [![CI](https://github.com/Mahmoud976/sql-server-ssas-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/Mahmoud976/sql-server-ssas-warehouse/actions/workflows/ci.yml)
+[![Python](https://img.shields.io/badge/python-3.10%2B-3776ab)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-16a34a)](LICENSE)
+[![Live dashboard](https://img.shields.io/badge/live%20dashboard-open-4f46e5)](https://raw.githack.com/Mahmoud976/sql-server-ssas-warehouse/main/docs/index.html)
 
 ### ▶ [Open the live dashboard](https://raw.githack.com/Mahmoud976/sql-server-ssas-warehouse/main/docs/index.html)
 
-<sub>The page is the committed build in <code>docs/</code>, served as HTML by raw.githack. The GitHub Actions workflow in <code>.github/workflows/pages.yml</code> publishes the same file to GitHub Pages if Pages is switched on for the repository.</sub>
+T-SQL star schema, a MERGE load with type-2 product history, five reporting views, a quality view and a tabular model - every statement parsed and the views executed in CI, with no SQL Server licence.
 
 [![Dashboard](docs/screenshot-desktop.png)](https://raw.githack.com/Mahmoud976/sql-server-ssas-warehouse/main/docs/index.html)
 
 <p align="center"><img src="docs/screenshot-phone.png" width="300" alt="The dashboard on a phone"></p>
 
-*Built by running the reporting views, not by hand: `scripts/build_demo.py` transpiles the
-T-SQL with sqlglot, executes it against an independently built star schema in DuckDB, and
-renders one self-contained page from the results - monthly revenue, top markets, RFM
-segments, top products and the quality view's assertions.*
+<sub>The dashboard is the committed build in <code>docs/</code>, served as HTML by raw.githack (it shows a notice page first; one click opens the dashboard). The workflow in <code>.github/workflows/pages.yml</code> publishes the same file to GitHub Pages if Pages is switched on for the repository.</sub>
+
+## Architecture
+
+![Architecture](docs/architecture.svg)
+
+## What this proves
+
+- **The stack Egyptian and Gulf employers actually run.** SQL Server for storage, SSIS for loading, an SSAS tabular model for the semantic layer, DAX measures on top.
+- **A load that is safe to rerun.** `MERGE` for dimensions and facts, type-2 windows that stay disjoint, and a check that exactly one current version exists per product.
+- **Verified without a licence.** 21 T-SQL statements parsed with sqlglot, 8 procedural blocks counted separately, six views transpiled and executed against an independently built star schema, reconciled against `expected.json` on every push.
+- **A quality view a report can watch.** `rpt.vw_quality_checks` exposes the assertions the load runs, so a dashboard shows data quality instead of hiding it.
+
+## What I would say in an interview
+
+- The type-2 windows are what I would defend hardest: an overlap lets a fact row join two versions and silently double-count.
+- I cannot run SQL Server here, so the repo verifies what it can - syntax, plus the logic by executing the same views on DuckDB - and states plainly what it does not prove.
+- The MERGE is idempotent, so a failed load reruns without duplicating history.
+- What I would do next: a real SSIS package and a deployed model on a Windows box, with the DAX measures tested against the SQL marts.
+
+## The project
 
 The same retail warehouse as the DuckDB project, rebuilt on the stack that
 Egyptian and Gulf employers actually run: **SQL Server** for storage, **SSIS**
