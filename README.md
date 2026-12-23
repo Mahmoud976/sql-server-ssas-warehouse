@@ -1,5 +1,17 @@
 # SQL Server warehouse with SSIS and an SSAS tabular model
 
+[![Live dashboard](https://img.shields.io/badge/live%20dashboard-open-4f46e5)](https://mahmoud976.github.io/sql-server-ssas-warehouse/)
+[![CI](https://github.com/Mahmoud976/sql-server-ssas-warehouse/actions/workflows/ci.yml/badge.svg)](https://github.com/Mahmoud976/sql-server-ssas-warehouse/actions/workflows/ci.yml)
+
+### ▶ [Open the live dashboard](https://mahmoud976.github.io/sql-server-ssas-warehouse/)
+
+[![Dashboard](docs/screenshot-desktop.png)](https://mahmoud976.github.io/sql-server-ssas-warehouse/)
+
+*Built by running the reporting views, not by hand: `scripts/build_demo.py` transpiles the
+T-SQL with sqlglot, executes it against an independently built star schema in DuckDB, and
+renders one self-contained page from the results - monthly revenue, top markets, RFM
+segments, top products and the quality view's assertions.*
+
 The same retail warehouse as the DuckDB project, rebuilt on the stack that
 Egyptian and Gulf employers actually run: **SQL Server** for storage, **SSIS**
 for loading, an **SSAS tabular model** for the semantic layer, and **Power BI**
@@ -141,3 +153,17 @@ UCI Machine Learning Repository, *Online Retail II* (ID 502), donated by Daqing
 Chen. Public dataset. The committed sample is derived from it and keeps the
 December 2010 worksheet overlap, so the de-duplication rule is exercised by the
 checks.
+
+## Honest limits
+
+- **SQL Server is not running here.** The T-SQL is parsed with sqlglot on every push and the
+  views are executed against a DuckDB build of the same star schema, so the logic and the
+  numbers are checked. That SQL Server accepts the DDL, that the SSIS package runs and that
+  the tabular model deploys still needs a Windows machine with Developer Edition -
+  `docs/build-guide.md` covers that path.
+- **The sample is a 30k-line slice** of the UCI Online Retail II dataset, so the dashboard
+  shows a four-month window, not the full two years.
+- **The dashboard replaces the Power BI report.** Publishing Power BI needs a paid licence;
+  the same numbers are rendered from the reporting views instead.
+- **One quality check is a warning, not a pass.** `guest_checkout_share_pct` reports one
+  failing row and is visible on the page rather than hidden.
