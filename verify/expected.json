@@ -1,0 +1,38 @@
+{
+  "views": [
+    "rpt.vw_country_monthly",
+    "rpt.vw_customer_rfm",
+    "rpt.vw_kpi_summary",
+    "rpt.vw_product_performance",
+    "rpt.vw_quality_checks",
+    "rpt.vw_sales_monthly"
+  ],
+  "rpt.vw_sales_monthly": {
+    "rows": 4
+  },
+  "rpt.vw_product_performance": {
+    "rows": 3008
+  },
+  "rpt.vw_country_monthly": {
+    "rows": 56
+  },
+  "rpt.vw_customer_rfm": {
+    "rows": 1114
+  },
+  "rpt.vw_kpi_summary": {
+    "rows": 1
+  },
+  "rpt.vw_quality_checks": {
+    "rows": 8
+  },
+  "kpi": {
+    "lines": 56900,
+    "orders": 2753,
+    "customers": 1210,
+    "gross_revenue": 1059177.6,
+    "return_value": 103023.86
+  },
+  "months": 4,
+  "monthly_gross": 1059177.6,
+  "critical_quality_failures": 0
+}

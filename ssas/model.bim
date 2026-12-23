@@ -1,0 +1,230 @@
+{
+  "compatibilityLevel": 1600,
+  "model": {
+    "culture": "en-GB",
+    "defaultPowerBIDataSourceVersion": "powerBI_V3",
+    "discourageImplicitMeasures": true,
+    "sourceQueryCulture": "en-GB",
+    "annotations": [
+      { "name": "PBI_QueryOrder", "value": "[\"fact_sales\",\"dim_date\",\"dim_product\",\"dim_customer\",\"dim_country\"]" }
+    ],
+    "tables": [
+      {
+        "name": "fact_sales",
+        "description": "Invoice-line grain. One row per line on an invoice.",
+        "columns": [
+          { "name": "line_id", "dataType": "string", "sourceColumn": "line_id", "isHidden": true },
+          { "name": "invoice_no", "dataType": "string", "sourceColumn": "invoice_no" },
+          { "name": "invoice_ts", "dataType": "dateTime", "sourceColumn": "invoice_ts", "formatString": "dd/mm/yyyy" },
+          { "name": "date_key", "dataType": "int64", "sourceColumn": "date_key", "isHidden": true },
+          { "name": "product_key", "dataType": "int64", "sourceColumn": "product_key", "isHidden": true },
+          { "name": "customer_key", "dataType": "int64", "sourceColumn": "customer_key", "isHidden": true },
+          { "name": "country_key", "dataType": "int64", "sourceColumn": "country_key", "isHidden": true },
+          { "name": "quantity", "dataType": "int64", "sourceColumn": "quantity", "summarizeBy": "sum" },
+          { "name": "price", "dataType": "double", "sourceColumn": "price", "summarizeBy": "none", "formatString": "£#,0.00" },
+          { "name": "revenue", "dataType": "double", "sourceColumn": "revenue", "summarizeBy": "sum", "formatString": "£#,0.00" },
+          { "name": "is_return", "dataType": "boolean", "sourceColumn": "is_return", "isHidden": true },
+          { "name": "line_type", "dataType": "string", "sourceColumn": "line_type", "isHidden": true }
+        ],
+        "partitions": [
+          {
+            "name": "fact_sales",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\", \"RetailWarehouse\"),",
+                "    Rows = Source{[Schema=\"dw\", Item=\"fact_sales\"]}[Data]",
+                "in",
+                "    Rows"
+              ]
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Gross Revenue",
+            "expression": "CALCULATE ( SUM ( fact_sales[revenue] ), fact_sales[line_type] = \"product\", fact_sales[is_return] = FALSE () )",
+            "formatString": "£#,0",
+            "description": "Product revenue before returns."
+          },
+          {
+            "name": "Return Value",
+            "expression": "CALCULATE ( ABS ( SUM ( fact_sales[revenue] ) ), fact_sales[is_return] = TRUE () )",
+            "formatString": "£#,0"
+          },
+          {
+            "name": "Net Revenue",
+            "expression": "[Gross Revenue] - [Return Value]",
+            "formatString": "£#,0"
+          },
+          {
+            "name": "Return Rate",
+            "expression": "DIVIDE ( [Return Value], [Gross Revenue] )",
+            "formatString": "0.00%"
+          },
+          {
+            "name": "Orders",
+            "expression": "CALCULATE ( DISTINCTCOUNT ( fact_sales[invoice_no] ), fact_sales[line_type] = \"product\", fact_sales[is_return] = FALSE () )",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Average Order Value",
+            "expression": "DIVIDE ( [Gross Revenue], [Orders] )",
+            "formatString": "£#,0"
+          },
+          {
+            "name": "Active Customers",
+            "expression": "CALCULATE ( DISTINCTCOUNT ( fact_sales[customer_key] ), fact_sales[customer_key] > 0, fact_sales[is_return] = FALSE () )",
+            "formatString": "#,0"
+          },
+          {
+            "name": "Revenue PY",
+            "expression": "CALCULATE ( [Gross Revenue], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )",
+            "formatString": "£#,0"
+          },
+          {
+            "name": "Revenue YoY %",
+            "expression": "VAR prior = [Revenue PY] RETURN DIVIDE ( [Gross Revenue] - prior, prior )",
+            "formatString": "0.0%;-0.0%;0.0%"
+          }
+        ]
+      },
+      {
+        "name": "dim_date",
+        "description": "Calendar dimension, marked as the model date table.",
+        "dataCategory": "Time",
+        "columns": [
+          { "name": "date_key", "dataType": "int64", "sourceColumn": "date_key", "isHidden": true },
+          { "name": "full_date", "dataType": "dateTime", "sourceColumn": "full_date", "formatString": "dd/mm/yyyy" },
+          { "name": "year_num", "dataType": "int64", "sourceColumn": "year_num" },
+          { "name": "quarter_num", "dataType": "string", "sourceColumn": "quarter_num" },
+          { "name": "month_num", "dataType": "int64", "sourceColumn": "month_num", "isHidden": true },
+          { "name": "month_name", "dataType": "string", "sourceColumn": "month_name" },
+          { "name": "year_month", "dataType": "string", "sourceColumn": "year_month" },
+          { "name": "day_name", "dataType": "string", "sourceColumn": "day_name" },
+          { "name": "is_weekend", "dataType": "boolean", "sourceColumn": "is_weekend" }
+        ],
+        "partitions": [
+          {
+            "name": "dim_date",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\", \"RetailWarehouse\"),",
+                "    Rows = Source{[Schema=\"dw\", Item=\"dim_date\"]}[Data]",
+                "in",
+                "    Rows"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_product",
+        "description": "Type-2 product dimension: one row per description version.",
+        "columns": [
+          { "name": "product_key", "dataType": "int64", "sourceColumn": "product_key", "isHidden": true },
+          { "name": "stock_code", "dataType": "string", "sourceColumn": "stock_code" },
+          { "name": "description", "dataType": "string", "sourceColumn": "description" },
+          { "name": "valid_from", "dataType": "dateTime", "sourceColumn": "valid_from", "isHidden": true },
+          { "name": "valid_to", "dataType": "dateTime", "sourceColumn": "valid_to", "isHidden": true },
+          { "name": "is_current", "dataType": "boolean", "sourceColumn": "is_current" }
+        ],
+        "partitions": [
+          {
+            "name": "dim_product",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\", \"RetailWarehouse\"),",
+                "    Rows = Source{[Schema=\"dw\", Item=\"dim_product\"]}[Data]",
+                "in",
+                "    Rows"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_customer",
+        "columns": [
+          { "name": "customer_key", "dataType": "int64", "sourceColumn": "customer_key", "isHidden": true },
+          { "name": "customer_id", "dataType": "int64", "sourceColumn": "customer_id" },
+          { "name": "country", "dataType": "string", "sourceColumn": "country" },
+          { "name": "first_order_date", "dataType": "dateTime", "sourceColumn": "first_order_date" },
+          { "name": "last_order_date", "dataType": "dateTime", "sourceColumn": "last_order_date" },
+          { "name": "invoice_count", "dataType": "int64", "sourceColumn": "invoice_count" }
+        ],
+        "partitions": [
+          {
+            "name": "dim_customer",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\", \"RetailWarehouse\"),",
+                "    Rows = Source{[Schema=\"dw\", Item=\"dim_customer\"]}[Data]",
+                "in",
+                "    Rows"
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "name": "dim_country",
+        "columns": [
+          { "name": "country_key", "dataType": "int64", "sourceColumn": "country_key", "isHidden": true },
+          { "name": "country", "dataType": "string", "sourceColumn": "country" },
+          { "name": "region", "dataType": "string", "sourceColumn": "region" },
+          { "name": "is_domestic", "dataType": "boolean", "sourceColumn": "is_domestic" }
+        ],
+        "partitions": [
+          {
+            "name": "dim_country",
+            "mode": "import",
+            "source": {
+              "type": "m",
+              "expression": [
+                "let",
+                "    Source = Sql.Database(\"localhost\", \"RetailWarehouse\"),",
+                "    Rows = Source{[Schema=\"dw\", Item=\"dim_country\"]}[Data]",
+                "in",
+                "    Rows"
+              ]
+            }
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "fact_sales_date",
+        "fromTable": "fact_sales", "fromColumn": "date_key",
+        "toTable": "dim_date", "toColumn": "date_key"
+      },
+      {
+        "name": "fact_sales_product",
+        "fromTable": "fact_sales", "fromColumn": "product_key",
+        "toTable": "dim_product", "toColumn": "product_key"
+      },
+      {
+        "name": "fact_sales_customer",
+        "fromTable": "fact_sales", "fromColumn": "customer_key",
+        "toTable": "dim_customer", "toColumn": "customer_key"
+      },
+      {
+        "name": "fact_sales_country",
+        "fromTable": "fact_sales", "fromColumn": "country_key",
+        "toTable": "dim_country", "toColumn": "country_key"
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+digraph ssas_stack {
+  graph [rankdir=TB, splines=ortho, nodesep=0.28, ranksep=0.42, bgcolor="white", pad=0.25, fontname="Helvetica"];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#c3ccd8", margin="0.14,0.08"];
+  edge [color="#7d8da1", penwidth=1.2, arrowsize=0.8];
+
+  csv   [label="SOURCE CSV\nOnline Retail II, 1.07M lines", fillcolor="#eef2f7"];
+  stg   [label="stg.sales_line\nstaging, typed, untouched", fillcolor="#e8f1fa"];
+  ssis  [label="SSIS package\nBULK INSERT or Data Flow", fillcolor="#f7f4ec"];
+  star  [label="dw schema\n4 dimensions + fact_sales\nproduct type 2 via MERGE", fillcolor="#e9f4ee"];
+  views [label="rpt views\nmonthly · product · country\nRFM · KPI · quality checks", fillcolor="#e9f4ee"];
+  ssas  [label="SSAS tabular model\nmodel.bim, 9 measures", fillcolor="#fdeee4"];
+  pbi   [label="Power BI report", fillcolor="#fdeee4"];
+  ci    [label="verify/check_sql.py\nparse + run views in DuckDB", fillcolor="#fbeaea"];
+
+  csv -> ssis -> stg -> star -> views -> ssas -> pbi;
+  views -> ci [style=dashed];
+  star -> ci [style=dashed];
+}

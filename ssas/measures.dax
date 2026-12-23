@@ -1,0 +1,52 @@
+// =============================================================================
+// Measures for the tabular model and the Power BI report.
+// Table names match ssas/model.bim and the views in sql/05_marts.sql.
+// =============================================================================
+
+Gross Revenue =
+CALCULATE (
+    SUM ( fact_sales[revenue] ),
+    fact_sales[line_type] = "product",
+    fact_sales[is_return] = FALSE ()
+)
+
+Return Value =
+CALCULATE ( ABS ( SUM ( fact_sales[revenue] ) ), fact_sales[is_return] = TRUE () )
+
+Net Revenue = [Gross Revenue] - [Return Value]
+
+Return Rate = DIVIDE ( [Return Value], [Gross Revenue] )
+
+Orders =
+CALCULATE (
+    DISTINCTCOUNT ( fact_sales[invoice_no] ),
+    fact_sales[line_type] = "product",
+    fact_sales[is_return] = FALSE ()
+)
+
+Units Sold =
+CALCULATE (
+    SUM ( fact_sales[quantity] ),
+    fact_sales[line_type] = "product",
+    fact_sales[is_return] = FALSE ()
+)
+
+Average Order Value = DIVIDE ( [Gross Revenue], [Orders] )
+
+Active Customers =
+CALCULATE (
+    DISTINCTCOUNT ( fact_sales[customer_key] ),
+    fact_sales[customer_key] > 0,
+    fact_sales[is_return] = FALSE ()
+)
+
+-- Time intelligence: requires dim_date marked as the date table
+Revenue PY = CALCULATE ( [Gross Revenue], SAMEPERIODLASTYEAR ( dim_date[full_date] ) )
+
+Revenue YoY % =
+VAR prior = [Revenue PY]
+RETURN DIVIDE ( [Gross Revenue] - prior, prior )
+
+Revenue MoM % =
+VAR prior = CALCULATE ( [Gross Revenue], DATEADD ( dim_date[full_date], -1, MONTH ) )
+RETURN DIVIDE ( [Gross Revenue] - prior, prior )
