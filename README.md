@@ -7,6 +7,8 @@
 
 [![Dashboard](docs/screenshot-desktop.png)](https://mahmoud976.github.io/sql-server-ssas-warehouse/)
 
+<p align="center"><img src="docs/screenshot-phone.png" width="300" alt="The dashboard on a phone"></p>
+
 *Built by running the reporting views, not by hand: `scripts/build_demo.py` transpiles the
 T-SQL with sqlglot, executes it against an independently built star schema in DuckDB, and
 renders one self-contained page from the results - monthly revenue, top markets, RFM
